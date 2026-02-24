@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ping Pong Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #1a1a1a;
+            font-family: Arial, sans-serif;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 400px;
+            background-color: #000;
+            border: 2px solid #fff;
+            overflow: hidden;
+        }
+
+        #ball {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #fff;
+            border-radius: 50%;
+            top: 195px;
+            left: 395px;
+        }
+
+        .paddle {
+            position: absolute;
+            width: 10px;
+            height: 80px;
+            background-color: #fff;
+        }
+
+        #player1 {
+            left: 10px;
+        }
+
+        #player2 {
+            right: 10px;
+        }
+
+        #scoreBoard {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 100;
+            display: none;
+        }
+
+        #gameOver h2 {
+            margin-bottom: 15px;
+            font-size: 32px;
+        }
+
+        #gameOver p {
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        #gameOver button {
+            background-color: #fff;
+            color: #000;
+            border: none;
+            padding: 10px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #gameOver button:hover {
+            background-color: #ddd;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            color: #888;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="scoreBoard">
+            <span id="score1">0</span> - <span id="score2">0</span>
+        </div>
+        <div id="ball"></div>
+        <div id="player1" class="paddle"></div>
+        <div id="player2" class="paddle"></div>
+        <div id="gameOver">
+            <h2 id="winner"></h2>
+            <p id="finalScore"></p>
+            <button onclick="resetGame()">Play Again</button>
+        </div>
+        <div id="instructions">
+            Player 1: W/S | Player 2: UP/DOWN | Space to Start/Pause
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const gameContainer = document.getElementById('gameContainer');
+        const ball = document.getElementById('ball');
+        const player1 = document.getElementById('player1');
+        const player2 = document.getElementById('player2');
+        const score1Display = document.getElementById('score1');
+        const score2Display = document.getElementById('score2');
+        const gameOverScreen = document.getElementById('gameOver');
+
+        // Game state
+        let score1 = 0;
+        let score2 = 0;
+        let gameActive = false;
+        let ballX = 395;
+        let ballY = 195;
+        let ballSpeedX = 5;
+        let ballSpeedY = 5;
+        let ballSize = 10;
+
+        let player1Y = 160;
+        let player2Y = 160;
+        let paddleHeight = 80;
+        let paddleWidth = 10;
+        let paddleSpeed = 6;
+
+        // Keyboard controls
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            if (e.key === ' ') {
+                e.preventDefault();
+                gameActive = !gameActive;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // Move paddles
+        function movePaddles() {
+            // Player 1 (W/S keys)
+            if (keys['w'] && player1Y > 0) {
+                player1Y -= paddleSpeed;
+            }
+            if (keys['s'] && player1Y < gameContainer.clientHeight - paddleHeight) {
+                player1Y += paddleSpeed;
+            }
+
+            // Player 2 (Arrow keys)
+            if (keys['arrowup'] && player2Y > 0) {
+                player2Y -= paddleSpeed;
+            }
+            if (keys['arrowdown'] && player2Y < gameContainer.clientHeight - paddleHeight) {
+                player2Y += paddleSpeed;
+            }
+
+            player1.style.top = player1Y + 'px';
+            player2.style.top = player2Y + 'px';
+        }
+
+        // Update ball position
+        function updateBall() {
+            if (!gameActive) return;
+
+            ballX += ballSpeedX;
+            ballY += ballSpeedY;
+
+            // Ball collision with top and bottom
+            if (ballY <= 0 || ballY >= gameContainer.clientHeight - ballSize) {
+                ballSpeedY = -ballSpeedY;
+                ballY = Math.max(0, Math.min(ballY, gameContainer.clientHeight - ballSize));
+            }
+
+            // Ball collision with paddles
+            if (
+                ballX <= paddleWidth &&
+                ballY >= player1Y &&
+                ballY <= player1Y + paddleHeight
+            ) {
+                ballSpeedX = -ballSpeedX;
+                ballSpeedX *= 1.05; // Slightly increase speed
+                ballX = paddleWidth;
+            }
+
+            if (
+                ballX >= gameContainer.clientWidth - paddleWidth - ballSize &&
+                ballY >= player2Y &&
+                ballY <= player2Y + paddleHeight
+            ) {
+                ballSpeedX = -ballSpeedX;
+                ballSpeedX *= 1.05; // Slightly increase speed
+                ballX = gameContainer.clientWidth - paddleWidth - ballSize;
+            }
+
+            // Score points
+            if (ballX < 0) {
+                score2++;
+                resetBall();
+            }
+            if (ballX > gameContainer.clientWidth) {
+                score1++;
+                resetBall();
+            }
+
+            // Update score display
+            score1Display.textContent = score1;
+            score2Display.textContent = score2;
+
+            // Check win condition (first to 5)
+            if (score1 === 5 || score2 === 5) {
+                endGame();
+            }
+
+            ball.style.left = ballX + 'px';
+            ball.style.top = ballY + 'px';
+        }
+
+        // Reset ball to center
+        function resetBall() {
+            ballX = gameContainer.clientWidth / 2 - ballSize / 2;
+            ballY = gameContainer.clientHeight / 2 - ballSize / 2;
+            ballSpeedX = (Math.random() > 0.5 ? 1 : -1) * 5;
+            ballSpeedY = (Math.random() - 0.5) * 8;
+            gameActive = false;
+        }
+
+        // End game
+        function endGame() {
+            gameActive = false;
+            const winner = score1 > score2 ? 'Player 1 Wins!' : 'Player 2 Wins!';
+            document.getElementById('winner').textContent = winner;
+            document.getElementById('finalScore').textContent = `Final Score: ${score1} - ${score2}`;
+            gameOverScreen.style.display = 'block';
+        }
+
+        // Reset game
+        function resetGame() {
+            score1 = 0;
+            score2 = 0;
+            score1Display.textContent = '0';
+            score2Display.textContent = '0';
+            gameOverScreen.style.display = 'none';
+            resetBall();
+        }
+
+        // Game loop
+        function gameLoop() {
+            movePaddles();
+            updateBall();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start the game
+        resetBall();
+        gameLoop();
+    </script>
+</body>
+</html>
